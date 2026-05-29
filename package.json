@@ -1,0 +1,16 @@
+{
+  "name": "taller-saas-platform",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @taller/api & npm run dev -w @taller/web",
+    "dev:api": "npm run dev -w @taller/api",
+    "dev:web": "npm run dev -w @taller/web",
+    "build": "npm run build -w @taller/api && npm run build -w @taller/web",
+    "seed": "npm run seed -w @taller/api"
+  }
+}
+

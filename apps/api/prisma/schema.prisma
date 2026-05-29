@@ -1,0 +1,384 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  SUPER_ADMIN
+  BUSINESS_ADMIN
+  EMPLOYEE
+}
+
+enum BusinessStatus {
+  ACTIVE
+  BLOCKED
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  TRIALING
+  PAST_DUE
+  CANCELED
+  EXPIRED
+  BLOCKED
+}
+
+enum InvoiceStatus {
+  PAID
+  PENDING
+  CANCELED
+}
+
+enum PaymentMethod {
+  CASH
+  CARD
+  TRANSFER
+  CREDIT
+  OTHER
+}
+
+enum InventoryMovementType {
+  IN
+  OUT
+  ADJUSTMENT
+}
+
+model User {
+  id           String   @id @default(cuid())
+  businessId   String?
+  business     Business? @relation(fields: [businessId], references: [id])
+  fullName     String
+  email        String   @unique
+  passwordHash String
+  role         Role
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  invoices     Invoice[]
+  services     Service[]
+  activityLogs ActivityLog[]
+}
+
+model Business {
+  id            String   @id @default(cuid())
+  name          String
+  legalName     String?
+  nit           String?  @unique
+  phone         String?
+  email         String?
+  address       String?
+  status        BusinessStatus @default(ACTIVE)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  users         User[]
+  customers     Customer[]
+  vehicles      Vehicle[]
+  categories    Category[]
+  suppliers     Supplier[]
+  products      Product[]
+  inventoryMovements InventoryMovement[]
+  services      Service[]
+  serviceItems  ServiceItem[]
+  invoices      Invoice[]
+  invoiceItems  InvoiceItem[]
+  payments      Payment[]
+  sales         Sale[]
+  subscriptions Subscription[]
+  activityLogs  ActivityLog[]
+
+  @@index([status])
+}
+
+model Plan {
+  id              String   @id @default(cuid())
+  code            String   @unique
+  name            String
+  description     String?
+  monthlyPrice    Decimal  @db.Decimal(10,2)
+  maxUsers        Int
+  featuresJson    Json?
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  subscriptions   Subscription[]
+}
+
+model Subscription {
+  id                  String @id @default(cuid())
+  businessId          String
+  planId              String
+  provider            String
+  externalSubscriptionId String?
+  externalCustomerId  String?
+  status              SubscriptionStatus @default(TRIALING)
+  currentPeriodStart  DateTime?
+  currentPeriodEnd    DateTime?
+  trialEndsAt         DateTime?
+  canceledAt          DateTime?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  business            Business @relation(fields: [businessId], references: [id])
+  plan                Plan @relation(fields: [planId], references: [id])
+
+  @@index([businessId, status])
+}
+
+model Customer {
+  id            String   @id @default(cuid())
+  businessId    String
+  fullName      String
+  phone         String
+  email         String?
+  address       String?
+  nit           String?
+  registeredAt  DateTime @default(now())
+  notes         String?
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  business      Business @relation(fields: [businessId], references: [id])
+  vehicles      Vehicle[]
+  services      Service[]
+  invoices      Invoice[]
+
+  @@index([businessId, fullName])
+  @@index([businessId, phone])
+  @@unique([businessId, nit])
+}
+
+model Vehicle {
+  id                  String   @id @default(cuid())
+  businessId          String
+  customerId          String
+  brand               String
+  model               String
+  year                Int?
+  plate               String
+  color               String?
+  vehicleType         String?
+  currentMileage      Int      @default(0)
+  notes               String?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  business            Business @relation(fields: [businessId], references: [id])
+  customer            Customer @relation(fields: [customerId], references: [id])
+  services            Service[]
+  invoices            Invoice[]
+
+  @@unique([businessId, plate])
+  @@index([businessId, brand, model])
+}
+
+model Category {
+  id            String   @id @default(cuid())
+  businessId    String
+  name          String
+  description   String?
+
+  business      Business @relation(fields: [businessId], references: [id])
+  products      Product[]
+
+  @@unique([businessId, name])
+}
+
+model Supplier {
+  id            String   @id @default(cuid())
+  businessId    String
+  name          String
+  phone         String?
+  email         String?
+  address       String?
+
+  business      Business @relation(fields: [businessId], references: [id])
+  products      Product[]
+
+  @@unique([businessId, name])
+}
+
+model Product {
+  id             String   @id @default(cuid())
+  businessId     String
+  categoryId     String?
+  supplierId     String?
+  internalCode   String
+  barcode        String?
+  name           String
+  brand          String?
+  description    String?
+  purchasePrice  Decimal  @db.Decimal(10,2)
+  salePrice      Decimal  @db.Decimal(10,2)
+  stockCurrent   Int      @default(0)
+  stockMin       Int      @default(0)
+  stockMax       Int?
+  unitMeasure    String   @default("unidad")
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  business       Business @relation(fields: [businessId], references: [id])
+  category       Category? @relation(fields: [categoryId], references: [id])
+  supplier       Supplier? @relation(fields: [supplierId], references: [id])
+  inventoryMovements InventoryMovement[]
+  serviceItems   ServiceItem[]
+  invoiceItems   InvoiceItem[]
+
+  @@unique([businessId, internalCode])
+  @@index([businessId, name])
+}
+
+model InventoryMovement {
+  id            String   @id @default(cuid())
+  businessId    String
+  productId     String
+  type          InventoryMovementType
+  quantity      Int
+  unitCost      Decimal? @db.Decimal(10,2)
+  reason        String?
+  createdAt     DateTime @default(now())
+
+  business      Business @relation(fields: [businessId], references: [id])
+  product       Product @relation(fields: [productId], references: [id])
+
+  @@index([businessId, productId, createdAt])
+}
+
+model Service {
+  id                     String   @id @default(cuid())
+  businessId             String
+  customerId             String
+  vehicleId              String
+  userId                 String
+  serviceDate            DateTime @default(now())
+  serviceType            String
+  description            String?
+  laborCost              Decimal  @db.Decimal(10,2)
+  arrivalMileage         Int
+  nextRecommendedMileage Int?
+  nextRecommendedDate    DateTime?
+  totalCharged           Decimal  @db.Decimal(10,2)
+  notes                  String?
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+
+  business               Business @relation(fields: [businessId], references: [id])
+  customer               Customer @relation(fields: [customerId], references: [id])
+  vehicle                Vehicle @relation(fields: [vehicleId], references: [id])
+  user                   User @relation(fields: [userId], references: [id])
+  items                  ServiceItem[]
+
+  @@index([businessId, serviceDate])
+}
+
+model ServiceItem {
+  id            String   @id @default(cuid())
+  businessId    String
+  serviceId     String
+  productId     String?
+  description   String
+  quantity      Int
+  unitPrice     Decimal  @db.Decimal(10,2)
+  total         Decimal  @db.Decimal(10,2)
+
+  business      Business @relation(fields: [businessId], references: [id])
+  service       Service @relation(fields: [serviceId], references: [id])
+  product       Product? @relation(fields: [productId], references: [id])
+}
+
+model Invoice {
+  id             String   @id @default(cuid())
+  businessId     String
+  customerId     String
+  vehicleId      String?
+  userId         String
+  invoiceNumber  String
+  issuedAt       DateTime @default(now())
+  status         InvoiceStatus @default(PAID)
+  subtotal       Decimal  @db.Decimal(10,2)
+  discount       Decimal  @db.Decimal(10,2) @default(0)
+  tax            Decimal  @db.Decimal(10,2) @default(0)
+  total          Decimal  @db.Decimal(10,2)
+  paymentMethod  PaymentMethod
+  notes          String?
+  canceledReason String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  business       Business @relation(fields: [businessId], references: [id])
+  customer       Customer @relation(fields: [customerId], references: [id])
+  vehicle        Vehicle? @relation(fields: [vehicleId], references: [id])
+  user           User @relation(fields: [userId], references: [id])
+  items          InvoiceItem[]
+  payments       Payment[]
+  sale           Sale?
+
+  @@unique([businessId, invoiceNumber])
+  @@index([businessId, issuedAt])
+}
+
+model InvoiceItem {
+  id            String   @id @default(cuid())
+  businessId    String
+  invoiceId     String
+  productId     String?
+  description   String
+  quantity      Int
+  unitPrice     Decimal  @db.Decimal(10,2)
+  total         Decimal  @db.Decimal(10,2)
+
+  business      Business @relation(fields: [businessId], references: [id])
+  invoice       Invoice @relation(fields: [invoiceId], references: [id])
+  product       Product? @relation(fields: [productId], references: [id])
+}
+
+model Payment {
+  id            String   @id @default(cuid())
+  businessId    String
+  invoiceId     String
+  amount        Decimal  @db.Decimal(10,2)
+  method        PaymentMethod
+  paidAt        DateTime @default(now())
+  reference     String?
+
+  business      Business @relation(fields: [businessId], references: [id])
+  invoice       Invoice @relation(fields: [invoiceId], references: [id])
+}
+
+model Sale {
+  id            String   @id @default(cuid())
+  businessId    String
+  invoiceId     String   @unique
+  soldAt        DateTime @default(now())
+  total         Decimal  @db.Decimal(10,2)
+
+  business      Business @relation(fields: [businessId], references: [id])
+  invoice       Invoice @relation(fields: [invoiceId], references: [id])
+
+  @@index([businessId, soldAt])
+}
+
+model ActivityLog {
+  id            String   @id @default(cuid())
+  businessId    String?
+  userId        String?
+  action        String
+  entityType    String
+  entityId      String?
+  metadataJson  Json?
+  createdAt     DateTime @default(now())
+
+  business      Business? @relation(fields: [businessId], references: [id])
+  user          User? @relation(fields: [userId], references: [id])
+
+  @@index([businessId, createdAt])
+}
+

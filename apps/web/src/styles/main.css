@@ -1,0 +1,43 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --brand-blue: #0f2a4d;
+  --brand-blue-2: #1f4f84;
+  --surface: #ffffff;
+  --surface-soft: #f3f5f9;
+  --text-main: #122033;
+  --text-muted: #5f6f85;
+  --ok: #1f9d55;
+  --warn: #f59e0b;
+  --danger: #dc2626;
+}
+
+body {
+  margin: 0;
+  font-family: "Segoe UI", "Trebuchet MS", sans-serif;
+  background: radial-gradient(circle at top right, #dbeafe 0%, #f8fafc 35%, #eef2f7 100%);
+  color: var(--text-main);
+}
+
+.card {
+  @apply bg-white rounded-2xl shadow-sm border border-slate-100;
+}
+
+.btn-primary {
+  @apply rounded-xl bg-blue-900 text-white px-4 py-2 text-sm font-semibold hover:bg-blue-800 transition;
+}
+
+.btn-secondary {
+  @apply rounded-xl bg-slate-100 text-slate-700 px-4 py-2 text-sm font-semibold hover:bg-slate-200 transition;
+}
+
+.input {
+  @apply w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-200;
+}
+
+.table-wrap {
+  @apply overflow-x-auto rounded-2xl border border-slate-100 bg-white;
+}
+
