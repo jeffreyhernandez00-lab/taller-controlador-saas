@@ -6,3 +6,4 @@ dist
 coverage
 apps/api/dist
 apps/web/dist
+apps/web/tsconfig.tsbuildinfo

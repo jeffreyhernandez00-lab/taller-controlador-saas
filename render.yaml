@@ -1,0 +1,34 @@
+﻿services:
+  - type: web
+    name: taller-saas-api
+    runtime: node
+    rootDir: .
+    buildCommand: npm install && npm run build -w @taller/api && npm run prisma:generate -w @taller/api
+    startCommand: npm run start -w @taller/api
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: API_PORT
+        value: 10000
+      - key: JWT_EXPIRES_IN
+        value: 8h
+      - key: BILLING_PROVIDER
+        value: lemon_squeezy
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: LEMON_SQUEEZY_WEBHOOK_SECRET
+        sync: false
+      - key: PADDLE_WEBHOOK_SECRET
+        sync: false
+
+  - type: web
+    name: taller-saas-web
+    runtime: static
+    rootDir: apps/web
+    buildCommand: npm install && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: VITE_API_URL
+        value: https://taller-saas-api.onrender.com/api
